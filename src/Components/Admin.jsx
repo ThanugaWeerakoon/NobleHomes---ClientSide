@@ -36,7 +36,7 @@ function Admin() {
         setError(signInError.message);
         return;
       }
-      window.location.href = "https://noble-homes-server-side.vercel.app/";
+      window.location.href = "https://noble-homes-server-side.vercel.app/login";
     } catch (err) {
       setError(err.message);
     }

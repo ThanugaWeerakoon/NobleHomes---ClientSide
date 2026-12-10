@@ -58,13 +58,17 @@ const TopNav = () => {
             <div className="mr-4 hidden lg:block">{navList}</div>
           </div>
 
-          {/* Admin Link */}
+        {/* Admin Link */}
           <div className="flex items-center">
-            <Link to="/admin">
-              <Typography variant="small" color="blue-gray" className="cursor-pointer text-sm font-medium hover:text-blue-500 transition-all duration-300 ease-in-out">
-               Login
+            <a href="https://noble-homes-server-side.vercel.app/login">
+              <Typography
+                variant="small"
+                color="blue-gray"
+                className="cursor-pointer text-sm font-medium hover:text-blue-500 transition-all duration-300 ease-in-out"
+              >
+                Login
               </Typography>
-            </Link>
+            </a>
           </div>
 
           {/* Mobile Menu Toggle */}
