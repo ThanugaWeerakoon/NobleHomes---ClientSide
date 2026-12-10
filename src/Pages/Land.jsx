@@ -1,7 +1,11 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { getDocs, collection } from "firebase/firestore";
-import { db } from "../../firebase";
+import {
+  supabase,
+  mapPropertyRow,
+  getPropertyMediaUrl,
+  handlePropertyImageError,
+} from "../../supabase";
 import PropertySearch from "../Components/PropertySearch";
 import Footer from "../Components/Footer";
 import Fab from "../Components/Fab"
@@ -15,17 +19,17 @@ const Land = () => {
 
 
   const fetchProperties = async () => {
-    try {
-      const propertiesCollection = collection(db, "homes"); 
-      const propertySnapshot = await getDocs(propertiesCollection);
-      const propertyList = propertySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      setProperties(propertyList);
-    } catch (error) {
+    const { data, error } = await supabase
+      .from("properties")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
       console.error("Error fetching properties:", error);
+      return;
     }
+
+    setProperties((data || []).map(mapPropertyRow));
   };
 
   useEffect(() => {
@@ -45,10 +49,10 @@ const Land = () => {
   const filteredProperties = useMemo(() => {
     return properties.filter((property) => {
       const matchesPropertyType = propertyType
-        ? property.propertyType.toLowerCase() === propertyType
+        ? (property.propertyType || "").toLowerCase() === propertyType
         : true;
       const matchesCity = selectedCity
-        ? property.city.trim().toLowerCase() === selectedCity
+        ? (property.city || "").trim().toLowerCase() === selectedCity
         : true;
 
       return matchesPropertyType && matchesCity;
@@ -91,12 +95,9 @@ const formatPrice = (price) => {
               className="border border-gray-300 rounded-lg overflow-hidden shadow-lg transition-transform transform hover:scale-105"
             >
               <img
-                src={
-                  property.imageUrls
-                    ? property.imageUrls[0]
-                    : "/default-image.jpg"
-                }
-                alt={property.title}
+                src={getPropertyMediaUrl(property.imageUrls?.[0])}
+                onError={handlePropertyImageError}
+                alt={property.title || "Property"}
                 className="w-full h-96 object-cover"
               />
               <div className="p-4">

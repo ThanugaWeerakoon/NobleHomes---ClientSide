@@ -1,7 +1,5 @@
-// src/pages/Admin.js
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';  // Use useNavigate instead of useHistory
-import { auth, signInWithEmailAndPassword, onAuthStateChanged } from '../../firebase';
+import { useState, useEffect } from 'react';
+import { supabase } from '../../supabase';
 
 function Admin() {
   const [email, setEmail] = useState('');
@@ -11,28 +9,36 @@ function Admin() {
 
   // Check if user is already logged in
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setUser(user); // If user is logged in, update the state
-      } else {
-        setUser(null); // If user is logged out, set to null
-      }
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
     });
 
-    return () => unsubscribe(); // Clean up the listener when component unmounts
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  // Handle login with Firebase
+  // Handle login with Supabase
   const handleLogin = async (e) => {
     e.preventDefault();
-    setError(''); // Clear previous errors
+    setError('');
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      // Redirect to external URL after successful login
-      window.location.href = "https://noble-homes-server-side.vercel.app/";  // External redirect
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
+      window.location.href = "https://noble-homes-server-side.vercel.app/";
     } catch (err) {
-      setError(err.message); // Show Firebase authentication error
+      setError(err.message);
     }
   };
 
@@ -44,7 +50,7 @@ function Admin() {
           <h2 className="text-2xl font-bold text-center mb-6">Welcome to the Admin Panel</h2>
           <p className="text-center mb-4">You are logged in as {user.email}</p>
           <button
-            onClick={() => auth.signOut()}  // Sign out user
+            onClick={() => supabase.auth.signOut()}
             className="w-full py-2 mt-4 bg-red-500 text-white rounded-md hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-500"
           >
             Logout

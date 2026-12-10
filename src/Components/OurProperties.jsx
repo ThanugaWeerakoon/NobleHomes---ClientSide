@@ -1,11 +1,4 @@
-import React, { useEffect, useState } from "react";
-import {
-  getFirestore,
-  collection,
-  getDocs,
-  limit,
-  query,
-} from "firebase/firestore";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Card,
@@ -15,25 +8,35 @@ import {
   Typography,
   Button,
 } from "@material-tailwind/react";
+import {
+  supabase,
+  mapPropertyRow,
+  getPropertyMediaUrl,
+  handlePropertyImageError,
+} from "../../supabase";
 
 const OurProperties = () => {
   const [properties, setProperties] = useState([]);
-  const db = getFirestore();
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchProperties = async () => {
-      const propertiesQuery = query(collection(db, "homes"), limit(6));
-      const querySnapshot = await getDocs(propertiesQuery);
-      const propertiesData = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      setProperties(propertiesData);
+      const { data, error } = await supabase
+        .from("properties")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(6);
+
+      if (error) {
+        console.error("Error fetching properties:", error);
+        return;
+      }
+
+      setProperties((data || []).map(mapPropertyRow));
     };
 
     fetchProperties();
-  }, [db]);
+  }, []);
 
   // Function to handle redirection to the /land page
   const handleRedirect = () => {
@@ -66,8 +69,9 @@ const OurProperties = () => {
               className="h-96 rounded-lg"
             >
               <img
-                src={property.imageUrls[0]} // Assuming you want to show the first image
-                alt="property-image"
+                src={getPropertyMediaUrl(property.imageUrls?.[0])}
+                onError={handlePropertyImageError}
+                alt={property.title || "property-image"}
                 className="h-full w-full object-cover rounded-lg"
               />
             </CardHeader>

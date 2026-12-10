@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { db } from "../../firebase"; // Firebase Firestore config
-import { doc, getDoc } from "firebase/firestore";
+import {
+  supabase,
+  mapPropertyRow,
+  getPropertyMediaUrl,
+  handlePropertyImageError,
+} from "../../supabase";
 
 
 const PropertyDetails = () => {
@@ -13,29 +17,28 @@ const PropertyDetails = () => {
   const [mainMedia, setMainMedia] = useState(""); // State to hold the currently selected main media
   const [isVideo, setIsVideo] = useState(false); // State to check if the main media is a video
 
-  // Fetch property data from Firebase
+  // Fetch property data from Supabase
   useEffect(() => {
     const fetchPropertyDetails = async () => {
       try {
-        const propertyDoc = doc(db, "homes", propertyId);
-        const docSnap = await getDoc(propertyDoc);
+        const { data, error: fetchError } = await supabase
+          .from("properties")
+          .select("*")
+          .eq("id", propertyId)
+          .maybeSingle();
 
-        if (docSnap.exists()) {
-          const propertyData = docSnap.data();
-          setProperty({
-            ...propertyData,
-            videoUrls: propertyData.videoUrls || [],
-            imageUrls: propertyData.imageUrls || [],
-          });
+        if (fetchError) {
+          throw fetchError;
+        }
 
-          // Check if there are video URLs
-          if (propertyData.videoUrls && propertyData.videoUrls.length > 0) {
+        if (data) {
+          const propertyData = mapPropertyRow(data);
+          setProperty(propertyData);
+
+          if (propertyData.videoUrls.length > 0) {
             setMainMedia(propertyData.videoUrls[0]);
             setIsVideo(true);
-          } else if (
-            propertyData.imageUrls &&
-            propertyData.imageUrls.length > 0
-          ) {
+          } else if (propertyData.imageUrls.length > 0) {
             setMainMedia(propertyData.imageUrls[0]);
             setIsVideo(false);
           }
@@ -88,13 +91,14 @@ const PropertyDetails = () => {
       <div className="mb-12 rounded-lg overflow-hidden shadow-2xl">
         {isVideo ? (
           <video
-            src={mainMedia}
+            src={getPropertyMediaUrl(mainMedia)}
             controls
             className="w-full h-[500px] object-cover rounded-lg"
           />
         ) : (
           <img
-            src={mainMedia || "/default-image.jpg"}
+            src={getPropertyMediaUrl(mainMedia)}
+            onError={handlePropertyImageError}
             alt="Main Property"
             className="w-full h-[500px] object-cover rounded-lg"
           />
@@ -108,7 +112,7 @@ const PropertyDetails = () => {
           property.videoUrls.map((video, index) => (
             <video
               key={index}
-              src={video}
+              src={getPropertyMediaUrl(video)}
               className="w-24 h-24 object-cover rounded-lg cursor-pointer border-2 border-transparent hover:border-blue-500"
               onClick={() => {
                 setMainMedia(video);
@@ -121,7 +125,8 @@ const PropertyDetails = () => {
           property.imageUrls.map((image, index) => (
             <img
               key={index}
-              src={image}
+              src={getPropertyMediaUrl(image)}
+              onError={handlePropertyImageError}
               alt={`Thumbnail ${index + 1}`}
               className="w-24 h-24 object-cover rounded-lg cursor-pointer border-2 border-transparent hover:border-blue-500"
               onClick={() => {
@@ -159,7 +164,10 @@ const PropertyDetails = () => {
               <strong>Town:</strong> {property.town}
             </li>
             <li>
-              <strong>Price:</strong> Rs {property.price.toLocaleString()}.00
+              <strong>Price:</strong>{" "}
+              {property.price !== null && property.price !== undefined
+                ? `Rs ${property.price.toLocaleString()}.00`
+                : "Price not available"}
             </li>
             <li>
               <strong>Bathrooms:</strong> {property.bathrooms}
