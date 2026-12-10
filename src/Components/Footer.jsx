@@ -87,10 +87,10 @@ const Footer = () => {
           <p className="text-sm mt-2">
             <strong>Email:</strong>{" "}
             <a
-              href="mailto:noblehomegalle15@gmail.com"
+              href="mailto:peepeegallage@gmail.com"
               className="hover:underline"
             >
-              noblehomegalle15@gmail.com
+              peepeegallage@gmail.com
             </a>
           </p>
         </div>

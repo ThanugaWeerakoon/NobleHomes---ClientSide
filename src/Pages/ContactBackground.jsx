@@ -36,7 +36,7 @@ export const ContactBackground = () => {
                 EMAIL
               </h2>
               <h2 className="mt-6 font-sans text-3xl font-small tracking-tight text-black sm:text-2xl sm:leading-none">
-              noblehomegalle15@gmail.com
+              peepeegallage@gmail.com
               </h2>
             </div>
 
